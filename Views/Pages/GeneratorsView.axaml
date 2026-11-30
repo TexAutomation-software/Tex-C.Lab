@@ -109,7 +109,8 @@
 							<!-- Row 1: MAC address -->
 							<TextBox Grid.Row="0"
 									 Watermark="00:11:22:33:44:55"
-									 Text="{Binding MacAddressReset}"/>
+									 Text="{Binding MacAddressReset}"
+									 TextChanged="MacAddressTextBox_TextChanged"/>
 
 							<!-- Expiration values are entered and displayed in UTC. -->
 							<TextBlock Grid.Row="1"
@@ -250,7 +251,8 @@
 							<!-- Row 1: MAC address -->
 							<TextBox Grid.Row="0"
 									 Watermark="00:11:22:33:44:55"
-									 Text="{Binding MacAddressTempAuth}"/>
+									 Text="{Binding MacAddressTempAuth}"
+									 TextChanged="MacAddressTextBox_TextChanged"/>
 
 							<!-- Expiration values are entered and displayed in UTC. -->
 							<TextBlock Grid.Row="1"

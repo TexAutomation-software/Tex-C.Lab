@@ -1,6 +1,7 @@
-﻿using GZSoft.Tex.Controller.Interface;
+using GZSoft.Tex.Controller.Interface;
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace PCRA.Services
@@ -15,6 +16,31 @@ namespace PCRA.Services
         private string BuildOutputPath(string filename) {
             Directory.CreateDirectory(_settings.OutputFolder);
             return Path.Combine(_settings.OutputFolder,filename);
+        }
+
+        private void OpenOutputFolder()
+        {
+            // File generation has already succeeded; failure to launch the file
+            // manager must not turn that success into an application error.
+            try
+            {
+                string folder = Path.GetFullPath(_settings.OutputFolder);
+                string launcher = OperatingSystem.IsWindows()
+                    ? "explorer.exe"
+                    : OperatingSystem.IsMacOS() ? "open" : "xdg-open";
+
+                Process.Start(new ProcessStartInfo(launcher, folder)
+                {
+                    UseShellExecute = false
+                });
+            }
+            catch (Exception ex) when (
+                ex is System.ComponentModel.Win32Exception ||
+                ex is InvalidOperationException ||
+                ex is IOException)
+            {
+                // Best effort only.
+            }
         }
 
         public void GenerateLoginFile(IController controller, string password) {
@@ -34,6 +60,7 @@ namespace PCRA.Services
                 fs.Write(iv, 0, iv.Length);
                 fs.Write(encrypted, 0, encrypted.Length);
             }
+            OpenOutputFolder();
         }
 
         public void GenerateChangePasswordFile(IController controller, string password) {
@@ -53,6 +80,7 @@ namespace PCRA.Services
                 fs.Write(iv, 0, iv.Length);
                 fs.Write(encrypted, 0, encrypted.Length);
             }
+            OpenOutputFolder();
         }
 
         public void GenerateResetPasswordFile(IController controller, byte[] mac, long utcTime)
@@ -89,6 +117,7 @@ namespace PCRA.Services
                 fs.Write(iv, 0, iv.Length);
                 fs.Write(encrypted, 0, encrypted.Length);
             }
+            OpenOutputFolder();
         }
 
         public void GenerateCardParsFile(IController controller, string crdFileName) {
@@ -101,14 +130,17 @@ namespace PCRA.Services
             using (var rng = RandomNumberGenerator.Create())
                 rng.GetBytes(iv);
 
-            FileStream input = File.OpenRead(crdFileName);
             string path = BuildOutputPath("CARDPARS.ENC");
-            FileStream output = File.Create(path);
 
-            // Scrivo l'IV nei primi 16 byte del file
-            output.Write(iv, 0, iv.Length);
+            using (FileStream input = File.OpenRead(crdFileName))
+            using (FileStream output = File.Create(path))
+            {
+                // Scrivo l'IV nei primi 16 byte del file
+                output.Write(iv, 0, iv.Length);
+                service.AesEncrypt(input, output, iv);
+            }
 
-            service.AesEncrypt(input, output, iv);
+            OpenOutputFolder();
         }
 
         public void GenerateChecksumFile(IController controller, string binFileName) {
@@ -134,6 +166,7 @@ namespace PCRA.Services
                 fs.Write(iv, 0, iv.Length);
                 fs.Write(encrypted, 0, encrypted.Length);
             }
+            OpenOutputFolder();
         }
 
         public void GenerateTempAuthFile(IController controller, byte[] mac, long utcTime)
@@ -170,6 +203,7 @@ namespace PCRA.Services
                 fs.Write(iv, 0, iv.Length);
                 fs.Write(encrypted, 0, encrypted.Length);
             }
+            OpenOutputFolder();
         }
     }
 }
